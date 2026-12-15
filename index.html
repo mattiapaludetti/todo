@@ -35,54 +35,70 @@ nav{display:flex;flex-wrap:wrap;align-items:center;padding:3px 6px;position:rela
 .dd button.on::before{content:"✓";position:absolute;left:10px}
 .dd hr{border:0;border-top:1px solid #e6dfcc;margin:3px 0}
 .dd .h{padding:4px 14px 2px 28px;color:var(--dim);font-size:12px}
-@media (max-width:560px){:root{--mx:34px}.dd{position:fixed;left:4px;right:4px;top:auto;min-width:0;max-height:75vh;overflow:auto}.dd button{padding-top:7px;padding-bottom:7px}kbd{display:none}}
+.sm{position:relative}
+.dd .smb{padding-right:30px}
+.dd .smb::after{content:"▸";position:absolute;right:11px;color:#6b6555}
+.cv{color:var(--dim);margin-left:auto;padding-left:22px}
+.dd2{display:none;position:absolute;left:calc(100% - 3px);top:-4px;background:var(--paper);border:1px solid #d6cfbb;box-shadow:2px 4px 10px rgba(40,30,10,.22);min-width:230px;padding:3px 0}
+.sm.open>.dd2{display:block}.sm.open>.smb{background:#fbf0c2}
+@media (hover:hover){.sm:hover>.dd2{display:block}.sm:hover>.smb{background:#fbf0c2}}
+@media (max-width:560px){:root{--mx:34px}.dd2{position:static;box-shadow:none;border:0;border-left:2px solid #e6dfcc;margin:0 0 3px 22px;min-width:0;background:transparent}.sm:hover>.dd2{display:none}.sm.open>.dd2{display:block}.dd .smb::after{content:"▾"}.dd{position:fixed;left:4px;right:4px;top:auto;min-width:0;max-height:75vh;overflow:auto}.dd button{padding-top:7px;padding-bottom:7px}kbd{display:none}}
 </style>
 <nav id="menu">
   <div class="m"><button>File</button><div class="dd">
-    <button data-a="dbx" id="miDbx">Collega Dropbox…</button>
     <button data-a="sync">Sincronizza ora<kbd>Ctrl+S</kbd></button>
-    <button data-a="dpath">Percorso del file su Dropbox…</button>
-    <hr><button data-a="open">Importa un file .txt…<kbd>Ctrl+O</kbd></button>
+    <hr><button data-a="open">Importa file .txt…<kbd>Ctrl+O</kbd></button>
     <button data-a="export">Scarica una copia .txt</button>
     <button data-a="copy">Copia tutto negli appunti</button>
+    <hr><div class="sm"><button class="smb">Dropbox</button><div class="dd2">
+      <button data-a="dbx" id="miDbx">Collega Dropbox…</button>
+      <button data-a="dpath">Percorso del file…</button>
+    </div></div>
   </div></div>
   <div class="m"><button>Modifica</button><div class="dd">
     <button data-a="undo">Annulla<kbd>Ctrl+Z</kbd></button>
     <button data-a="redo">Ripeti<kbd>Ctrl+Y</kbd></button>
     <hr><button data-a="copytask">Copia task<kbd>Ctrl+C</kbd></button>
-    <button data-a="filter">Filtra…<kbd>Ctrl+F</kbd></button>
-    <button data-a="clearfilter">Togli filtro<kbd>0</kbd></button>
     <hr><button data-a="raw">Modifica come testo<kbd>Ctrl+E</kbd></button>
   </div></div>
   <div class="m"><button>Task</button><div class="dd">
     <button data-a="newtask">Nuovo task<kbd>N</kbd></button>
     <button data-a="newpri">Nuovo con priorità<kbd>(</kbd></button>
-    <button data-a="edit">Modifica<kbd>Invio / F2</kbd></button>
+    <hr><button data-a="edit">Modifica<kbd>Invio</kbd></button>
     <button data-a="append">Aggiungi testo<kbd>T</kbd></button>
-    <button data-a="toggle">Completa / riapri<kbd>X / Spazio</kbd></button>
+    <button data-a="toggle">Completa / riapri<kbd>X</kbd></button>
     <button data-a="del">Elimina<kbd>Canc</kbd></button>
-    <hr><button data-a="setpri">Imposta priorità…<kbd>A–Z dopo I</kbd></button>
-    <button data-a="priup">Alza priorità<kbd>Alt+↑</kbd></button>
-    <button data-a="pridown">Abbassa priorità<kbd>Alt+↓</kbd></button>
-    <button data-a="priclear">Togli priorità<kbd>Alt+←</kbd></button>
-    <hr><button data-a="postpone">Rimanda…<kbd>P</kbd></button>
-    <button data-a="dueup">Scadenza +1 giorno<kbd>Ctrl+Alt+↑</kbd></button>
-    <button data-a="duedown">Scadenza −1 giorno<kbd>Ctrl+Alt+↓</kbd></button>
-    <button data-a="dueclear">Togli scadenza<kbd>Ctrl+Alt+←</kbd></button>
+    <hr><div class="sm"><button class="smb">Priorità</button><div class="dd2">
+      <button data-a="setpri">Imposta…<kbd>I, poi A–Z</kbd></button>
+      <button data-a="priup">Alza<kbd>Alt+↑</kbd></button>
+      <button data-a="pridown">Abbassa<kbd>Alt+↓</kbd></button>
+      <button data-a="priclear">Togli<kbd>Alt+←</kbd></button>
+    </div></div>
+    <div class="sm"><button class="smb">Scadenza</button><div class="dd2">
+      <button data-a="postpone">Rimanda…<kbd>P</kbd></button>
+      <button data-a="dueup">+1 giorno<kbd>Ctrl+Alt+↑</kbd></button>
+      <button data-a="duedown">−1 giorno<kbd>Ctrl+Alt+↓</kbd></button>
+      <button data-a="dueclear">Togli<kbd>Ctrl+Alt+←</kbd></button>
+    </div></div>
+    <hr><button data-a="cdate" id="miCdate">Data di creazione sui nuovi task</button>
   </div></div>
   <div class="m"><button>Visualizza</button><div class="dd">
+    <button data-a="list" id="miList">Lista task</button>
     <button data-a="projects" id="miProj">Project List<kbd>L</kbd></button>
-    <hr><div class="h">Raggruppa per</div>
-    <button data-group="pri">Priorità<kbd>G P</kbd></button><button data-group="due">Scadenza<kbd>G D</kbd></button>
-    <button data-group="proj">Progetto<kbd>G +</kbd></button><button data-group="ctx">Contesto<kbd>G @</kbd></button>
-    <button data-group="none">Nessun gruppo<kbd>G N</kbd></button>
-    <hr><div class="h">Ordina per</div>
-    <button data-sort="pri">Priorità<kbd>S P</kbd></button><button data-sort="due">Scadenza<kbd>S D</kbd></button>
-    <button data-sort="proj">Progetto<kbd>S +</kbd></button><button data-sort="ctx">Contesto<kbd>S @</kbd></button>
-    <button data-sort="cdate">Data creazione<kbd>S C</kbd></button><button data-sort="text">Alfabetico<kbd>S A</kbd></button>
-    <button data-sort="file">Ordine nel file<kbd>S F</kbd></button>
+    <hr><button data-a="filter">Filtra…<kbd>Ctrl+F</kbd></button>
+    <button data-a="clearfilter">Togli filtro<kbd>0</kbd></button>
+    <hr><div class="sm"><button class="smb">Raggruppa per<span class="cv" id="cvGroup"></span></button><div class="dd2">
+      <button data-group="pri">Priorità<kbd>G P</kbd></button><button data-group="due">Scadenza<kbd>G D</kbd></button>
+      <button data-group="proj">Progetto<kbd>G +</kbd></button><button data-group="ctx">Contesto<kbd>G @</kbd></button>
+      <hr><button data-group="none">Nessun gruppo<kbd>G N</kbd></button>
+    </div></div>
+    <div class="sm"><button class="smb">Ordina per<span class="cv" id="cvSort"></span></button><div class="dd2">
+      <button data-sort="pri">Priorità<kbd>S P</kbd></button><button data-sort="due">Scadenza<kbd>S D</kbd></button>
+      <button data-sort="proj">Progetto<kbd>S +</kbd></button><button data-sort="ctx">Contesto<kbd>S @</kbd></button>
+      <button data-sort="cdate">Data di creazione<kbd>S C</kbd></button><button data-sort="text">Alfabetico<kbd>S A</kbd></button>
+      <hr><button data-sort="file">Ordine nel file<kbd>S F</kbd></button>
+    </div></div>
     <hr><button data-a="showdone" id="miDone">Mostra completati<kbd>H</kbd></button>
-    <button data-a="cdate" id="miCdate">Data creazione sui nuovi task</button>
   </div></div>
   <div class="m"><button>?</button><div class="dd">
     <button data-a="help">Scorciatoie e sintassi<kbd>F1</kbd></button>
@@ -400,7 +416,9 @@ function render(){
   for(const b of document.querySelectorAll('[data-sort]'))b.classList.toggle('on',b.dataset.sort===S.sort);
   for(const b of document.querySelectorAll('[data-group]'))b.classList.toggle('on',b.dataset.group===S.group);
   $('miDbx').textContent=linked()?'Scollega Dropbox':'Collega Dropbox…';$('miDone').classList.toggle('on',S.done);$('miCdate').classList.toggle('on',S.cdate);
-  $('miProj').classList.toggle('on',isProj());
+  $('miProj').classList.toggle('on',isProj());$('miList').classList.toggle('on',!isProj());
+  const GL={pri:'Priorità',due:'Scadenza',proj:'Progetto',ctx:'Contesto',none:'Nessuno'},SL={pri:'Priorità',due:'Scadenza',proj:'Progetto',ctx:'Contesto',cdate:'Creazione',text:'Alfabetico',file:'File'};
+  $('cvGroup').textContent=GL[S.group];$('cvSort').textContent=SL[S.sort];
   if(isProj())renderProj();
 }
 
@@ -542,7 +560,7 @@ async function token(){
   const r=await fetch(TOKEN_URL,{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:D.refresh,client_id:D.key})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok){
-    if(r.status===400||r.status===401){D.refresh='';dsave();throw new DbxError('accesso a Dropbox scaduto · File › Collega Dropbox',{auth:true})}
+    if(r.status===400||r.status===401){D.refresh='';dsave();throw new DbxError('accesso a Dropbox scaduto · File › Dropbox › Collega',{auth:true})}
     throw new DbxError('Dropbox non risponde ('+r.status+')')}
   tok=j.access_token;tokExp=Date.now()+((j.expires_in||14400)-120)*1000;return tok;
 }
@@ -628,7 +646,7 @@ async function sync(){
 function schedulePush(ms=800){if(!linked())return;clearTimeout(pushT);pushT=setTimeout(sync,ms);showFile()}
 function showFile(){
   let t;
-  if(!linked())t='non collegato · File › Collega Dropbox';
+  if(!linked())t='non collegato · File › Dropbox › Collega';
   else{const pend=pendingChanges();
     t='Dropbox '+D.path+' · '+(sstate==='sync'?'↻ sincronizzo…':sstate==='offline'?'⚠ offline, salvo appena torna la rete':sstate==='err'?'⚠ errore, riprovo':pend?'● da salvare':'✓ salvato')}
   $('fname').textContent=t;
@@ -664,7 +682,7 @@ const withCur=fn=>()=>{const i=cur();if(i!==undefined)fn(i);else msg('nessun tas
 const setView=(k,v)=>{S[k]=v;persist();render();markSel(true)};
 const ACT={
   open:()=>$('fileIn').click(),export:exportCopy,raw:toggleRaw,undo,redo,
-  sync:()=>{if(!linked())return msg('prima collega Dropbox: File › Collega Dropbox');sync()},
+  sync:()=>{if(!linked())return msg('prima collega Dropbox: File › Dropbox › Collega');sync()},
   dbx:()=>linked()?disconnect():connect(),
   dpath:()=>openBar('Percorso del file su Dropbox:',D.path,'ask',v=>{v=v.trim();if(!v)return;D.path=v.startsWith('/')?v:'/'+v;D.rev='';D.base=null;dsave();showFile();sync()}),
   copy:async()=>{try{await navigator.clipboard.writeText(serialize());msg('file copiato negli appunti')}catch(e){msg('copia non permessa')}},
@@ -680,6 +698,7 @@ const ACT={
   dueup:withCur(i=>setDue(i,d=>d?shift(d,1):today())),duedown:withCur(i=>setDue(i,d=>d?shift(d,-1):today())),dueclear:withCur(i=>setDue(i,()=>null)),
   filter:()=>{closeProj();openBar('Filtro:',S.q,'filter')},
   projects:()=>isProj()?closeProj():openProjView(),
+  list:()=>closeProj(),
   clearfilter:()=>{S.q='';persist();render();msg('filtro tolto')},
   showdone:()=>{S.done=!S.done;persist();render();msg(S.done?'completati visibili':'completati nascosti')},
   cdate:()=>{S.cdate=!S.cdate;persist();render()},
@@ -687,12 +706,14 @@ const ACT={
 
 /* ---------- menu ---------- */
 const menu=$('menu');
-function closeMenus(){for(const m of menu.querySelectorAll('.m.open'))m.classList.remove('open')}
+function closeMenus(){for(const m of menu.querySelectorAll('.m.open,.sm.open'))m.classList.remove('open')}
 menu.addEventListener('click',e=>{
   const top=e.target.closest('.m>button');
   if(top){const m=top.parentElement,was=m.classList.contains('open');closeMenus();if(!was)m.classList.add('open');return}
+  const sb=e.target.closest('.smb');
+  if(sb){const sm=sb.parentElement,was=sm.classList.contains('open');for(const o of sm.parentElement.querySelectorAll(':scope>.sm.open'))o.classList.remove('open');if(!was)sm.classList.add('open');return}
   const it=e.target.closest('.dd button');if(!it)return;closeMenus();
-  const keep=['projects','help','sync','copy','open','export','dbx','dpath','undo','redo','showdone','cdate'];
+  const keep=['projects','list','help','sync','copy','open','export','dbx','dpath','undo','redo','showdone','cdate'];
   if(isProj()&&!keep.includes(it.dataset.a))closeProj();
   if(it.dataset.sort)setView('sort',it.dataset.sort);
   else if(it.dataset.group)setView('group',it.dataset.group);
@@ -771,7 +792,7 @@ if(!restore()){
     `(C) ${addDays(-1)} Leggere articolo su lean management +Formazione @fuori`,
     `${addDays(-1)} Comprare lampadine @fuori`,
     `x ${addDays(-1)} ${addDays(-4)} Prenotare tagliando +Casa @telefono pri:C`];
-  S.sample=true;msg('task di esempio · File › Collega Dropbox per il tuo todo.txt');
+  S.sample=true;msg('task di esempio · File › Dropbox › Collega per il tuo todo.txt');
 }
 render();focusList();
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
