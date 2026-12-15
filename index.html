@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2c3b50">
+<meta name="mobile-web-app-capable" content="yes">
+<title>todo.txt</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<meta name="claude:search" content="Editor di file todo.txt minimale nello stile del Blocco note di Windows, che gira nel browser. Si apre un file di testo con task in sintassi plain text productivity, si aggiungono e modificano i task con autocompletamento di progetti, contesti, priorità e scadenze, si filtrano, ordinano e raggruppano. Pagina bianca con testo colorato in font San Francisco, barra menu sottile, barra di stato e tante scorciatoie da tastiera.">
+<style>
+/* VOICE: un blocco appunti a spirale, niente di più. IDEA: un foglio a righe scritto a penne colorate. PICTURE: la lista stessa.
+   COLOUR: carta avorio, righe azzurre, margine rosso, copertina blu notte, cartoncino kraft, selezione a evidenziatore giallo. TYPE: San Francisco ovunque (Inter come ripiego). LAYOUT: copertina col menu, spirale, foglio, cartoncino di stato. */
+:root{--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,"Segoe UI",sans-serif;color-scheme:light;--bg:#fffdf3;--paper:#fffdf3;--fg:#1c2230;--dim:#8f8a7c;--line:#e8e2d0;--rule:#b9d0e8;--margin:#ec9f9f;--lh:26px;--mx:64px;--sel:rgba(255,222,40,.5);--selb:#1d4f91;--a:#d0021b;--b:#e07000;--c:#b08d00;--o:#3d6fb6;--proj:#1d6fb8;--ctx:#2e8b3e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font:13px/1.5 var(--ui);display:flex;flex-direction:column;height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+input{background:transparent;border:0;outline:none}
+kbd{font:inherit;color:var(--dim);margin-left:auto;padding-left:28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+nav{display:flex;flex-wrap:wrap;align-items:center;padding:3px 6px;position:relative;z-index:5;background:#2c3b50 linear-gradient(rgba(255,255,255,.06),rgba(0,0,0,.08));color:#eef0ea;border-bottom:1px solid #1d2838}
+.m{position:relative}
+.m>button{background:none;border:0;padding:3px 9px;cursor:default;border-radius:3px}
+.m>button:hover,.m.open>button{background:rgba(255,255,255,.15)}
+.dd{display:none;position:absolute;top:calc(100% + 3px);left:0;background:var(--paper);color:var(--fg);border:1px solid #d6cfbb;box-shadow:2px 4px 10px rgba(40,30,10,.22);min-width:260px;padding:3px 0}
+.m.open .dd{display:block}
+.dd button{display:flex;width:100%;background:none;border:0;padding:4px 14px 4px 28px;text-align:left;cursor:default;position:relative;white-space:nowrap}
+.dd button:hover{background:#fbf0c2}
+.dd button.on::before{content:"✓";position:absolute;left:10px}
+.dd hr{border:0;border-top:1px solid #e6dfcc;margin:3px 0}
+.dd .h{padding:4px 14px 2px 28px;color:var(--dim);font-size:12px}
+@media (max-width:560px){:root{--mx:34px}.dd{position:fixed;left:4px;right:4px;top:auto;min-width:0;max-height:75vh;overflow:auto}.dd button{padding-top:7px;padding-bottom:7px}kbd{display:none}}
+</style>
+<nav id="menu">
+  <div class="m"><button>File</button><div class="dd">
+    <button data-a="dbx" id="miDbx">Collega Dropbox…</button>
+    <button data-a="sync">Sincronizza ora<kbd>Ctrl+S</kbd></button>
+    <button data-a="dpath">Percorso del file su Dropbox…</button>
+    <hr><button data-a="open">Importa un file .txt…<kbd>Ctrl+O</kbd></button>
+    <button data-a="export">Scarica una copia .txt</button>
+    <button data-a="copy">Copia tutto negli appunti</button>
+  </div></div>
+  <div class="m"><button>Modifica</button><div class="dd">
+    <button data-a="undo">Annulla<kbd>Ctrl+Z</kbd></button>
+    <button data-a="redo">Ripeti<kbd>Ctrl+Y</kbd></button>
+    <hr><button data-a="copytask">Copia task<kbd>Ctrl+C</kbd></button>
+    <button data-a="filter">Filtra…<kbd>Ctrl+F</kbd></button>
+    <button data-a="clearfilter">Togli filtro<kbd>0</kbd></button>
+    <hr><button data-a="raw">Modifica come testo<kbd>Ctrl+E</kbd></button>
+  </div></div>
+  <div class="m"><button>Task</button><div class="dd">
+    <button data-a="newtask">Nuovo task<kbd>N</kbd></button>
+    <button data-a="newpri">Nuovo con priorità<kbd>(</kbd></button>
+    <button data-a="edit">Modifica<kbd>Invio / F2</kbd></button>
+    <button data-a="append">Aggiungi testo<kbd>T</kbd></button>
+    <button data-a="toggle">Completa / riapri<kbd>X / Spazio</kbd></button>
+    <button data-a="del">Elimina<kbd>Canc</kbd></button>
+    <hr><button data-a="setpri">Imposta priorità…<kbd>A–Z dopo I</kbd></button>
+    <button data-a="priup">Alza priorità<kbd>Alt+↑</kbd></button>
+    <button data-a="pridown">Abbassa priorità<kbd>Alt+↓</kbd></button>
+    <button data-a="priclear">Togli priorità<kbd>Alt+←</kbd></button>
+    <hr><button data-a="postpone">Rimanda…<kbd>P</kbd></button>
+    <button data-a="dueup">Scadenza +1 giorno<kbd>Ctrl+Alt+↑</kbd></button>
+    <button data-a="duedown">Scadenza −1 giorno<kbd>Ctrl+Alt+↓</kbd></button>
+    <button data-a="dueclear">Togli scadenza<kbd>Ctrl+Alt+←</kbd></button>
+  </div></div>
+  <div class="m"><button>Visualizza</button><div class="dd">
+    <button data-a="projects" id="miProj">Project List<kbd>L</kbd></button>
+    <hr><div class="h">Raggruppa per</div>
+    <button data-group="pri">Priorità<kbd>G P</kbd></button><button data-group="due">Scadenza<kbd>G D</kbd></button>
+    <button data-group="proj">Progetto<kbd>G +</kbd></button><button data-group="ctx">Contesto<kbd>G @</kbd></button>
+    <button data-group="none">Nessun gruppo<kbd>G N</kbd></button>
+    <hr><div class="h">Ordina per</div>
+    <button data-sort="pri">Priorità<kbd>S P</kbd></button><button data-sort="due">Scadenza<kbd>S D</kbd></button>
+    <button data-sort="proj">Progetto<kbd>S +</kbd></button><button data-sort="ctx">Contesto<kbd>S @</kbd></button>
+    <button data-sort="cdate">Data creazione<kbd>S C</kbd></button><button data-sort="text">Alfabetico<kbd>S A</kbd></button>
+    <button data-sort="file">Ordine nel file<kbd>S F</kbd></button>
+    <hr><button data-a="showdone" id="miDone">Mostra completati<kbd>H</kbd></button>
+    <button data-a="cdate" id="miCdate">Data creazione sui nuovi task</button>
+  </div></div>
+  <div class="m"><button>?</button><div class="dd">
+    <button data-a="help">Scorciatoie e sintassi<kbd>F1</kbd></button>
+  </div></div>
+  <input type="file" id="fileIn" accept=".txt,text/plain" hidden>
+</nav>
+<div class="spiral" aria-hidden="true"></div>
+
+<style>
+.spiral{flex:none;height:20px;background-color:var(--paper);
+  background-image:linear-gradient(90deg,transparent 9px,#767676 9px,#d9d9d9 10.5px,#fff 12px,#a5a5a5 13.5px,#6a6a6a 15px,transparent 15px),
+    radial-gradient(4.5px 3.5px at 12px 13px,#2b2b2b 70%,transparent 100%),
+    linear-gradient(rgba(20,30,45,.22),transparent 7px);
+  background-size:24px 13px,24px 20px,100% 100%;background-repeat:repeat-x,repeat-x,no-repeat;background-position:6px 0,6px 0,0 0}
+main,#raw,#plist{background-color:var(--paper);
+  background-image:linear-gradient(90deg,transparent var(--mx),var(--margin) var(--mx),var(--margin) calc(var(--mx) + 2px),transparent calc(var(--mx) + 2px)),
+    linear-gradient(180deg,var(--paper) 0 calc(var(--lh)*2 - 4px),var(--margin) calc(var(--lh)*2 - 4px) calc(var(--lh)*2 - 3px),transparent calc(var(--lh)*2 - 3px) calc(var(--lh)*2 - 1px),var(--margin) calc(var(--lh)*2 - 1px)),
+    repeating-linear-gradient(180deg,transparent 0 calc(var(--lh) - 5px),var(--rule) calc(var(--lh) - 5px) calc(var(--lh) - 4px),transparent calc(var(--lh) - 4px) var(--lh));
+  background-size:100% 100%,100% calc(var(--lh)*2),100% var(--lh);background-repeat:repeat-y,no-repeat,repeat;background-attachment:local}
+main{flex:1;overflow:auto;font:15px var(--ui);line-height:var(--lh);padding:calc(var(--lh)*2) 0 calc(var(--lh)*3);outline:none}
+#cmd{display:block;width:100%;height:var(--lh);padding:0 12px 0 calc(var(--mx) + 12px);font:inherit;font-size:max(16px,1em);line-height:var(--lh)}
+#cmd::placeholder{color:#b4ad9c}
+.gh{font:600 17px var(--ui);line-height:var(--lh);color:#22324d;padding:var(--lh) 12px 0 calc(var(--mx) + 12px);letter-spacing:-.01em}
+.row{display:flex;align-items:baseline;padding:0 12px 0 calc(var(--mx) + 12px);cursor:default;position:relative;isolation:isolate}
+.row.sel::after,.row.editing::after{content:"";position:absolute;z-index:-1;left:calc(var(--mx) + 7px);right:6px;top:4px;bottom:4px;background:var(--sel);border-radius:2px 5px 3px 6px}
+.row.sel::before,.row.editing::before{content:"";position:absolute;left:calc(var(--mx) - 17px);top:calc(var(--lh)/2 - 4px);width:7px;height:7px;border-radius:50%;background:var(--selb)}
+:is(main,#plist):not(:focus-within) .row.sel::after{background:rgba(255,222,40,.22)}
+:is(main,#plist):not(:focus-within) .row.sel::before{background:#b3ad9d}
+.row .t{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.row.done .t{text-decoration-color:#7d7869}
+.row.done .t{color:var(--dim);text-decoration:line-through}
+.row .act{display:none;flex:none;font-family:var(--ui)}
+.row.sel .act{display:flex}
+.act button{background:none;border:0;color:#5a6b7a;padding:0 7px;cursor:pointer;font-size:15px;line-height:var(--lh)}
+.act button:hover{color:#000}
+@media (pointer:fine){.row .act{display:none!important}}
+.pA{color:var(--a);font-weight:700}.pB{color:var(--b);font-weight:700}.pC{color:var(--c);font-weight:700}.pO{color:var(--o)}
+.tp{color:var(--proj)}.tc{color:var(--ctx)}
+.over{color:var(--a)}.soon{color:var(--b)}
+.row.done span{color:inherit;font-weight:400}
+.row input{width:100%;font:inherit;line-height:var(--lh);height:var(--lh);padding:0}
+.row.editing::after{background:rgba(29,79,145,.08);box-shadow:inset 0 -1.5px var(--selb)}
+.empty{color:var(--dim);padding:0 12px 0 calc(var(--mx) + 12px);margin-top:var(--lh);font-style:italic}
+#raw{display:none;flex:1;width:100%;border:0;padding:calc(var(--lh)*2) 12px var(--lh) calc(var(--mx) + 12px);outline:none;resize:none;font:15px var(--ui);line-height:var(--lh);color:var(--fg)}
+body.rawmode main{display:none}body.rawmode #raw{display:block}
+#plist{display:none;flex:1;overflow:auto;font:15px var(--ui);line-height:var(--lh);padding:0 0 calc(var(--lh)*3);outline:none}
+body.projmode main{display:none}body.projmode #plist{display:block}
+.ptitle{height:calc(var(--lh)*2 - 4px);display:flex;align-items:flex-end;gap:14px;padding:0 12px 3px calc(var(--mx) + 12px);font:600 20px var(--ui);color:#22324d;letter-spacing:-.01em}
+.ptitle small{font:400 13px var(--ui);color:var(--dim);margin-left:auto}
+.prow{cursor:pointer}
+.prow .tp{font-weight:600}
+</style>
+<main id="main" tabindex="0">
+  <input id="cmd" placeholder="Nuovo task (N)…  (A) testo +progetto @contesto due:domani" autocomplete="off" spellcheck="false">
+  <div id="list"></div>
+</main>
+<section id="plist" tabindex="0"></section>
+<textarea id="raw" spellcheck="false"></textarea>
+
+<style>
+footer{background:#d8c49d linear-gradient(#c9b48a,#d8c49d 5px);border-top:1px solid #a88f62;box-shadow:0 -1px 0 #f4efe0,0 -2px 0 #e2dbc8;position:relative;display:flex;flex-wrap:wrap;align-items:center;font-size:12px;color:#4a3b22;min-height:26px}
+footer>span{padding:4px 12px;border-left:1px dashed #a99169;white-space:nowrap}
+footer>span:first-child{border-left:0}
+#bar{flex:1 1 260px;display:flex;gap:6px;align-items:center;white-space:normal}
+#bar input{flex:1;font-size:13px;border-bottom:1.5px solid var(--selb);padding:1px 2px;color:var(--fg)}
+#bar.off input{display:none}
+#msg{color:var(--selb)}
+#ac{position:fixed;z-index:9;background:#fff6a6;border:0;border-radius:1px 1px 3px 1px;box-shadow:2px 4px 10px rgba(60,50,0,.25);padding:3px 0;display:none;min-width:200px;max-width:90vw;font:14px/1.6 var(--ui)}
+#ac div{padding:0 10px;cursor:default;white-space:nowrap;display:flex}
+#ac div.on{background:#f3d63c;color:#1c2230}
+#ac small{color:#8a7a2c;margin-left:auto;padding-left:14px}#ac div.on small{color:#5c4f12}
+#help{position:fixed;inset:0;background:rgba(20,25,35,.35);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#help.on{display:flex}
+#help pre{--h:20px;background-color:var(--paper);background-image:linear-gradient(180deg,transparent calc(var(--h)*2 - 2px),var(--margin) calc(var(--h)*2 - 2px) calc(var(--h)*2),transparent calc(var(--h)*2)),repeating-linear-gradient(180deg,transparent 0 calc(var(--h) - 4px),var(--rule) calc(var(--h) - 4px) calc(var(--h) - 3px),transparent calc(var(--h) - 3px) var(--h));background-size:100% calc(var(--h)*2),100% var(--h);background-repeat:no-repeat,repeat;background-attachment:local;border:0;border-radius:2px;box-shadow:3px 6px 18px rgba(30,20,0,.3);padding:calc(var(--h)*2) 24px var(--h);margin:0;max-height:90vh;overflow:auto;white-space:pre-wrap;max-width:760px;font:13px var(--ui);line-height:var(--h);transform:rotate(-.6deg)}
+</style>
+<footer>
+  <span id="bar" class="off"><span id="barL"></span><input id="barI" autocomplete="off" spellcheck="false"><span id="msg"></span></span>
+  <span id="pos"></span><span id="stats"></span><span id="fname"></span>
+</footer>
+<div id="ac"></div>
+<div id="help"><pre>
+<b>SINTASSI todo.txt</b>
+  (A) 2026-12-09 testo +Progetto @contesto due:2026-12-12 chiave:valore
+  x 2026-12-10 2026-12-09 task completato
+
+<b>MUOVERSI</b>
+  ↑ ↓  J K        riga precedente / successiva
+  PagSu PagGiù    10 righe       Home Fine   prima / ultima
+  Esc             chiude menu, campi e finestre
+
+<b>TASK SELEZIONATO</b>
+  Invio  F2  doppio clic   modifica (Invio salva, Esc annulla)
+  X  Spazio        completa / riapri       Canc  D    elimina
+  T                aggiungi testo          P          rimanda (3, ven, domani, 2w)
+  I poi lettera    imposta priorità        Alt+↑ ↓ ←  alza / abbassa / togli priorità
+  Ctrl+Alt+↑ ↓ ←   scadenza +1 / −1 giorno / togli
+  Ctrl+C           copia il task
+
+<b>NUOVI TASK</b>
+  N  Ins           scrivi nella prima riga; Invio aggiunge e resta pronto per il prossimo
+  (                nuovo task con priorità
+
+<b>VISTA</b>
+  F  Ctrl+F  /     filtro (Invio torna alla lista)      0   togli filtro
+  G poi P D + @ N  raggruppa: priorità, scadenza, progetto, contesto, nessuno
+  S poi P D + @ C A F   ordina: …, creazione, alfabetico, file
+  H                mostra / nascondi completati
+  L                Project List: progetti dei task aperti (Invio mostra i task, Esc torna)
+
+<b>FILE</b>
+  Il file è su Dropbox: ogni modifica viene salvata da sola, anche dal telefono.
+  Ctrl+S / F5 sincronizza subito   Ctrl+O importa un .txt   Ctrl+E testo grezzo
+  Ctrl+Z annulla   Ctrl+Y ripeti   F1 ?  questo aiuto
+
+<b>AUTOCOMPLETAMENTO</b>  +progetti  @contesti  (priorità  due:date
+  Tab o Invio accetta, ↑ ↓ scorre, Esc chiude.
+<b>DATE RAPIDE</b>  due:oggi domani dopodomani lun…dom 3d 2w 1m → AAAA-MM-GG
+<b>FILTRO</b>  +casa @pc (A) pri:b due:scaduti due:oggi due:sett due:no -parola testo
+<b>COLORI</b>  scadenza rossa = scaduta · arancione = entro 2 giorni
+</pre></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K='todotxt.v2',K1='todotxt.term.v1';
+const z=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const shift=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>addDays(0);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
+const SOON=2;
+
+let pview=[],psel=0,pselK=null,pname={};
+let lines=[],fileName='todo.txt',dirty=false,hist=[],fut=[],sel=0,selI=null,view=[],editing=null,dl=null,pending=null;
+const S={sort:'pri',group:'pri',done:false,cdate:true,q:'',sample:false};
+
+/* ---------- parsing ---------- */
+function parse(raw){
+  const t={raw,done:false,pri:'',cdate:'',text:'',projects:[],contexts:[],tags:{}};
+  let s=raw,m;
+  if(s.startsWith('x ')){t.done=true;s=s.slice(2);
+    if(m=s.match(/^(\d{4}-\d{2}-\d{2}) /)){s=s.slice(11);
+      if(m=s.match(/^(\d{4}-\d{2}-\d{2}) /)){t.cdate=m[1];s=s.slice(11)}}}
+  else{
+    if(m=s.match(/^\(([A-Z])\) /)){t.pri=m[1];s=s.slice(4)}
+    if(m=s.match(/^(\d{4}-\d{2}-\d{2}) /)){t.cdate=m[1];s=s.slice(11)}}
+  t.text=s;
+  for(const w of s.split(/\s+/)){
+    if(/^\+\S/.test(w))t.projects.push(w.slice(1));
+    else if(/^@\S/.test(w))t.contexts.push(w.slice(1));
+    else if(m=w.match(/^([^\s:\/]+):([^\s:]+)$/))t.tags[m[1]]=m[2];}
+  if(t.done&&t.tags.pri)t.pri=t.tags.pri;
+  return t;
+}
+const DOW=['dom','lun','mar','mer','gio','ven','sab'];
+function expandDate(v){
+  v=v.toLowerCase();
+  if(v==='oggi'||v==='today')return addDays(0);
+  if(v==='domani'||v==='tomorrow')return addDays(1);
+  if(v==='dopodomani')return addDays(2);
+  let m=v.match(/^\+?(\d+)([dgwsm])$/);
+  if(m){const n=+m[1];if(m[2]==='w'||m[2]==='s')return addDays(7*n);
+    if(m[2]==='m'){const d=new Date();d.setMonth(d.getMonth()+n);return iso(d)}return addDays(n)}
+  const i=DOW.indexOf(v.slice(0,3));
+  if(i>=0&&v.length>=3){const k=(i-new Date().getDay()+7)%7||7;return addDays(k)}
+  return null;
+}
+function normalize(l){
+  l=l.trim().replace(/^\(([a-z])\) /,(_,p)=>'('+p.toUpperCase()+') ');
+  return l.replace(/(^|\s)(due|t):(\S+)/g,(all,sp,k,v)=>{if(DATE.test(v))return all;const e=expandDate(v);return e?sp+k+':'+e:all});
+}
+
+/* ---------- state ---------- */
+function persist(){try{localStorage.setItem(K,JSON.stringify({text:lines.join('\n'),fileName,S}))}catch(e){}}
+function restore(){try{
+  const o=JSON.parse(localStorage.getItem(K)),o1=JSON.parse(localStorage.getItem(K1));
+  const src=o||o1;if(!src)return false;
+  lines=src.text?src.text.split('\n').filter(l=>l.trim()):[];fileName=src.fileName||fileName;
+  if(o&&o.S)Object.assign(S,o.S);return true}catch(e){}return false}
+function mutate(fn){hist.push(lines.slice());if(hist.length>200)hist.shift();fut=[];fn();S.sample=false;dirty=true;persist();render();schedulePush()}
+function undo(){if(!hist.length)return msg('niente da annullare');fut.push(lines);lines=hist.pop();dirty=true;persist();render();schedulePush();msg('annullato')}
+function redo(){if(!fut.length)return msg('niente da ripetere');hist.push(lines);lines=fut.pop();dirty=true;persist();render();schedulePush();msg('ripetuto')}
+function load(text,name){hist.push(lines.slice());fut=[];lines=text.split(/\r?\n/).filter(l=>l.trim());if(name)fileName=name;dirty=false;sel=0;selI=null;persist();render()}
+const serialize=()=>lines.join('\n')+'\n';
+let msgT;function msg(s){$('msg').textContent=s;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').textContent='',3500)}
+const focusList=()=>$('main').focus({preventScroll:true});
+
+/* ---------- task actions ---------- */
+function addTask(txt){
+  txt=normalize(txt);if(!txt)return;
+  let pri='',rest=txt;const m=rest.match(/^\([A-Z]\) /);if(m){pri=m[0];rest=rest.slice(4)}
+  if(S.cdate&&!txt.startsWith('x ')&&!/^\d{4}-\d{2}-\d{2} /.test(rest))rest=today()+' '+rest;
+  selI=lines.length;mutate(()=>lines.push(pri+rest));msg('task aggiunto');
+}
+function toggle(i){mutate(()=>{
+  let l=lines[i];
+  if(!l.startsWith('x ')){let pri='';const m=l.match(/^\(([A-Z])\) /);if(m){pri=m[1];l=l.slice(4)}
+    lines[i]='x '+today()+' '+l+(pri?' pri:'+pri:'')}
+  else{let r=l.slice(2).replace(/^\d{4}-\d{2}-\d{2} /,''),pri='';
+    r=r.replace(/\s+pri:([A-Z])(?=\s|$)/,(_,p)=>{pri=p;return''});lines[i]=(pri?'('+pri+') ':'')+r}
+})}
+function setPri(i,p){if(lines[i].startsWith('x '))return;mutate(()=>{const l=lines[i].replace(/^\([A-Z]\) /,'');lines[i]=(p?'('+p+') ':'')+l})}
+function bumpPri(i,d){const p=parse(lines[i]).pri;
+  if(!p){if(d<0)setPri(i,'C');return}
+  const c=p.charCodeAt(0)+d;if(c<65)return;setPri(i,c>90?'':String.fromCharCode(c))}
+function setDue(i,fn){
+  const t=parse(lines[i]);const nd=fn(t.tags.due&&DATE.test(t.tags.due)?t.tags.due:null);
+  mutate(()=>{let l=lines[i];
+    if(/(^|\s)due:\S+/.test(l))l=nd?l.replace(/(^|\s)due:\S+/,'$1due:'+nd):l.replace(/(^|\s)due:\S+/,'').trim();
+    else if(nd)l+=' due:'+nd;
+    lines[i]=l});
+}
+function del(i){selI=null;mutate(()=>lines.splice(i,1));msg('eliminato · Ctrl+Z per annullare')}
+function startEdit(i){editing=i;selI=i;render();const e=$('edit');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
+function commitEdit(cancel){
+  if(editing===null)return;const i=editing,e=$('edit');editing=null;hideAc();
+  const v=e&&!cancel?normalize(e.value):lines[i];
+  if(!v)del(i);else if(v!==lines[i])mutate(()=>lines[i]=v);else render();
+  focusList();
+}
+
+/* ---------- status-bar prompt (filter / questions) ---------- */
+let barMode=null,barCb=null;
+function openBar(label,val,mode,cb){barMode=mode;barCb=cb;$('barL').textContent=label;$('barI').value=val;$('bar').classList.remove('off');$('barI').focus();$('barI').select()}
+function closeBar(){barMode=null;barCb=null;$('bar').classList.add('off');$('barL').textContent=S.q?'Filtro: '+S.q:'';focusList()}
+const ask=(label,cb)=>openBar(label,'','ask',cb);
+$('barI').addEventListener('input',e=>{if(barMode==='filter'){S.q=e.target.value;persist();render()}});
+$('barI').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();const cb=barCb,v=$('barI').value.trim(),m=barMode;closeBar();if(m==='ask'&&cb&&v)cb(v)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeBar()}});
+$('barI').addEventListener('blur',()=>setTimeout(()=>{if(barMode&&document.activeElement!==$('barI')){barMode=null;$('bar').classList.add('off');$('barL').textContent=S.q?'Filtro: '+S.q:''}},150));
+
+/* ---------- filter / sort / group ---------- */
+function buildFilter(q){
+  const tests=q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(tok=>{
+    let neg=false;if(tok[0]==='-'&&tok.length>1){neg=true;tok=tok.slice(1)}
+    const m=tok.match(/^\(([a-z])\)$/)||tok.match(/^pri:([a-z])$/);let f;
+    if(m)f=t=>t.pri.toLowerCase()===m[1];
+    else if(tok[0]==='+'&&tok.length>1)f=t=>t.projects.some(p=>p.toLowerCase().startsWith(tok.slice(1)));
+    else if(tok[0]==='@'&&tok.length>1)f=t=>t.contexts.some(p=>p.toLowerCase().startsWith(tok.slice(1)));
+    else if(tok==='due:scaduti')f=t=>t.tags.due&&t.tags.due<today();
+    else if(tok==='due:oggi')f=t=>t.tags.due&&t.tags.due<=today();
+    else if(tok==='due:sett')f=t=>t.tags.due&&t.tags.due<=addDays(7);
+    else if(tok==='due:no')f=t=>!t.tags.due;
+    else f=t=>t.raw.toLowerCase().includes(tok);
+    return neg?t=>!f(t):f});
+  return t=>tests.every(f=>f(t));
+}
+const priK=t=>t.pri?t.pri.charCodeAt(0):999,dueK=t=>t.tags.due||'9999';
+const base=(a,b)=>(a.t.done-b.t.done)||(priK(a.t)-priK(b.t))||dueK(a.t).localeCompare(dueK(b.t))||a.i-b.i;
+const lc=s=>(s||'\uffff').toLowerCase();
+const SORTS={
+  pri:base,
+  due:(a,b)=>(a.t.done-b.t.done)||dueK(a.t).localeCompare(dueK(b.t))||base(a,b),
+  proj:(a,b)=>(a.t.done-b.t.done)||lc(a.t.projects[0]).localeCompare(lc(b.t.projects[0]))||base(a,b),
+  ctx:(a,b)=>(a.t.done-b.t.done)||lc(a.t.contexts[0]).localeCompare(lc(b.t.contexts[0]))||base(a,b),
+  cdate:(a,b)=>(a.t.done-b.t.done)||(b.t.cdate||'').localeCompare(a.t.cdate||'')||base(a,b),
+  text:(a,b)=>(a.t.done-b.t.done)||a.t.text.toLowerCase().localeCompare(b.t.text.toLowerCase()),
+  file:(a,b)=>a.i-b.i};
+function bucket(d){const t=today();
+  if(!d)return['5','n/a'];if(d<t)return['0','scaduti'];if(d===t)return['1','oggi'];
+  if(d===addDays(1))return['2','domani'];if(d<=addDays(7))return['3','prossimi 7 giorni'];return['4','più avanti']}
+function gkeys(t){
+  if(t.done)return[['~~','completati']];
+  switch(S.group){
+    case'pri':return[t.pri?[t.pri,'('+t.pri+')']:['~','n/a']];
+    case'proj':return t.projects.length?t.projects.map(p=>['0'+p.toLowerCase(),'+'+p]):[['~','n/a']];
+    case'ctx':return t.contexts.length?t.contexts.map(p=>['0'+p.toLowerCase(),'@'+p]):[['~','n/a']];
+    case'due':return[bucket(t.tags.due)];}
+}
+
+/* ---------- render ---------- */
+function fmt(t){
+  let h='';
+  if(t.done)h+='x ';
+  if(t.pri&&!t.done)h+=`<span class="p${'ABC'.includes(t.pri)?t.pri:'O'}">(${t.pri})</span> `;
+  h+=t.text.split(/(\s+)/).map(w=>{
+    if(!w||/^\s+$/.test(w))return w;
+    if(/^\+\S/.test(w))return`<span class="tp">${esc(w)}</span>`;
+    if(/^@\S/.test(w))return`<span class="tc">${esc(w)}</span>`;
+    const m=w.match(/^due:(\d{4}-\d{2}-\d{2})$/);
+    if(m&&!t.done){const d=m[1];return d<today()?`<span class="over">${esc(w)}</span>`:d<=addDays(SOON)?`<span class="soon">${esc(w)}</span>`:esc(w)}
+    return esc(w)}).join('');
+  return h;
+}
+function rowHTML(i,t,vi){
+  if(editing===i)return`<div class="row editing" data-v="${vi}"><input id="edit" value="${esc(lines[i])}" autocomplete="off" spellcheck="false"></div>`;
+  return`<div class="row${vi%2?' alt':''}${t.done?' done':''}" data-i="${i}" data-v="${vi}"><span class="t">${fmt(t)}</span><span class="act"><button data-r="toggle" title="completa / riapri">✓</button><button data-r="edit" title="modifica">✎</button><button data-r="del" title="elimina">✕</button></span></div>`;
+}
+function render(){
+  const f=buildFilter(S.q);
+  const all=lines.map((raw,i)=>({i,t:parse(raw)}));
+  const items=all.filter(o=>(S.done||!o.t.done)&&f(o.t)).sort(SORTS[S.sort]);
+  let groups;
+  if(S.group==='none'&&!S.done)groups=[{l:null,items}];
+  else{const g=new Map();
+    for(const o of items)for(const[k,l]of(S.group==='none'?[o.t.done?['~~','completati']:['0','']]:gkeys(o.t))){
+      if(!g.has(k))g.set(k,{l,items:[]});g.get(k).items.push(o)}
+    groups=[...g.keys()].sort().map(k=>g.get(k))}
+  view=[];let h='';
+  for(const g of groups){
+    if(g.l)h+=`<div class="gh">${esc(g.l)}</div>`;
+    for(const o of g.items){h+=rowHTML(o.i,o.t,view.length);view.push(o.i)}}
+  const j=selI===null?-1:view.indexOf(selI);
+  sel=j>=0?j:Math.max(0,Math.min(sel,view.length-1));selI=view.length?view[sel]:null;
+  $('list').innerHTML=h||`<div class="empty">${lines.length?'Nessun task corrisponde al filtro.':'File vuoto. Scrivi un task nella prima riga, oppure File › Apri.'}</div>`;
+  const e=$('edit');if(e)bindInput(e,()=>commitEdit(),()=>commitEdit(true));
+  markSel(false);
+  const act=all.filter(o=>!o.t.done),td=today();
+  $('stats').textContent=`${act.length} attivi · ${act.filter(o=>o.t.tags.due&&o.t.tags.due<td).length} scaduti · ${all.length-act.length} completati`;
+  showFile();
+  if(!barMode)$('barL').textContent=S.q?'Filtro: '+S.q:'';
+  for(const b of document.querySelectorAll('[data-sort]'))b.classList.toggle('on',b.dataset.sort===S.sort);
+  for(const b of document.querySelectorAll('[data-group]'))b.classList.toggle('on',b.dataset.group===S.group);
+  $('miDbx').textContent=linked()?'Scollega Dropbox':'Collega Dropbox…';$('miDone').classList.toggle('on',S.done);$('miCdate').classList.toggle('on',S.cdate);
+  $('miProj').classList.toggle('on',isProj());
+  if(isProj())renderProj();
+}
+
+/* ---------- project list ---------- */
+const isProj=()=>document.body.classList.contains('projmode');
+function renderProj(){
+  const m=new Map();
+  for(const raw of lines){const t=parse(raw);if(t.done)continue;
+    for(const p of t.projects){const k=p.toLowerCase();if(!m.has(k))m.set(k,p)}}
+  const act=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  pview=[];let h=`<div class="ptitle">Project List<small>${act.length} ${act.length===1?'progetto':'progetti'}</small></div><div class="gh"></div>`;
+  for(const[k,name]of act){const v=pview.length;pview.push(k);pname[k]=name;
+    h+=`<div class="row prow" data-v="${v}"><span class="t"><span class="tp">+${esc(name)}</span></span></div>`}
+  if(!pview.length)h+=`<div class="empty">Nessun progetto nei task aperti.</div>`;
+  $('plist').innerHTML=h;
+  const j=pselK===null?-1:pview.indexOf(pselK);
+  psel=j>=0?j:Math.max(0,Math.min(psel,pview.length-1));pselK=pview[psel]??null;
+  markPSel(false);showFile();
+}
+function markPSel(scroll){
+  for(const r of $('plist').querySelectorAll('.row.sel'))r.classList.remove('sel');
+  const r=$('plist').querySelector(`.row[data-v="${psel}"]`);
+  if(r){r.classList.add('sel');if(scroll)r.scrollIntoView({block:'nearest'})}
+  $('pos').textContent=pview.length?`Progetto ${psel+1} di ${pview.length}`:'0 progetti';
+}
+function setPSel(v){if(!pview.length)return;psel=Math.max(0,Math.min(pview.length-1,v));pselK=pview[psel];markPSel(true)}
+function openProjView(){closeMenus();if(document.body.classList.contains('rawmode'))toggleRaw();if(editing!==null)commitEdit(true);document.body.classList.add('projmode');render();$('plist').focus({preventScroll:true})}
+function closeProj(){if(!isProj())return;document.body.classList.remove('projmode');render();focusList()}
+function openProj(v){const k=pview[v];if(k===undefined)return;const name=pname[k]||k;
+  closeProj();S.q='+'+name;persist();sel=0;selI=null;render();markSel(true);msg('task del progetto · 0 per togliere il filtro')}
+$('plist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;psel=+r.dataset.v;pselK=pview[psel];openProj(psel)});
+function markSel(scroll){
+  for(const r of $('list').querySelectorAll('.row.sel'))r.classList.remove('sel');
+  const r=$('list').querySelector(`.row[data-v="${sel}"]`);
+  if(r&&!r.classList.contains('editing')){r.classList.add('sel');if(scroll)r.scrollIntoView({block:'nearest'})}
+  $('pos').textContent=view.length?`Task ${sel+1} di ${view.length}`:'0 task';
+}
+function setSel(v,scroll=true){if(!view.length)return;sel=Math.max(0,Math.min(view.length-1,v));selI=view[sel];markSel(scroll)}
+
+/* ---------- autocomplete ---------- */
+const ac=$('ac');let A=null;
+function counts(key){const m=new Map();for(const l of lines)for(const x of parse(l)[key])m.set(x,(m.get(x)||0)+1);return m}
+function wordAt(inp){const v=inp.value,c=inp.selectionStart;let s=c;while(s>0&&!/\s/.test(v[s-1]))s--;return{s,e:c,w:v.slice(s,c)}}
+function suggest(inp){
+  const{s,e,w}=wordAt(inp);let items=[];
+  if(w&&(w[0]==='+'||w[0]==='@')){
+    const q=w.slice(1).toLowerCase(),m=counts(w[0]==='+'?'projects':'contexts');
+    items=[...m.entries()].filter(([x])=>x.toLowerCase().includes(q)&&x!==w.slice(1))
+      .sort((a,b)=>(b[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q))||b[1]-a[1])
+      .map(([x,n])=>({v:w[0]+x,l:w[0]+x,h:n+'×'}));
+  }else if(s===0&&/^\([A-Za-z]?$/.test(w)){
+    items='ABCDE'.split('').filter(p=>w.length<2||p===w[1].toUpperCase()).map(p=>({v:'('+p+')',l:'('+p+')'}));
+  }else if(/^(due|t):/i.test(w)){
+    const k=w.slice(0,w.indexOf(':')),q=w.slice(k.length+1).toLowerCase();
+    const opts=[['oggi',0],['domani',1],['dopodomani',2]];
+    const d=new Date().getDay();for(let i=3;i<=7;i++)opts.push([['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'][(d+i)%7],i]);
+    opts.push(['+2 settimane',14]);
+    items=opts.map(([l,n])=>({v:k+':'+addDays(n),l:k+':'+addDays(n),h:l})).filter(o=>!q||o.h.startsWith(q)||o.v.slice(k.length+1).startsWith(q));
+  }else if(w.length>=2&&'due:'.startsWith(w.toLowerCase())&&w.toLowerCase()!=='due:'){
+    items=[{v:'due:',l:'due:',h:'scadenza'}];
+  }
+  if(!items.length)return hideAc();
+  A={inp,s,e,items:items.slice(0,8),idx:0};drawAc();
+}
+function drawAc(){
+  ac.innerHTML=A.items.map((o,j)=>`<div class="${j===A.idx?'on':''}" data-j="${j}">${esc(o.l)}${o.h?`<small>${esc(o.h)}</small>`:''}</div>`).join('');
+  const r=A.inp.getBoundingClientRect();ac.style.display='block';
+  ac.style.left=Math.max(4,Math.min(r.left,innerWidth-ac.offsetWidth-8))+'px';
+  const below=r.bottom+2,h=ac.offsetHeight;ac.style.top=(below+h>innerHeight?r.top-h-2:below)+'px';
+}
+function hideAc(){A=null;ac.style.display='none'}
+function accept(){
+  const o=A.items[A.idx],inp=A.inp,v=inp.value,tail=v.slice(A.e);
+  const add=o.v.endsWith(':')?'':(tail.startsWith(' ')?'':' ');
+  inp.value=v.slice(0,A.s)+o.v+add+tail;const c=A.s+o.v.length+add.length;inp.setSelectionRange(c,c);
+  hideAc();if(o.v.endsWith(':'))suggest(inp);
+}
+ac.addEventListener('mousedown',e=>{const d=e.target.closest('[data-j]');if(!d||!A)return;e.preventDefault();A.idx=+d.dataset.j;accept()});
+function bindInput(inp,onEnter,onEsc){
+  inp.addEventListener('input',()=>suggest(inp));
+  inp.addEventListener('blur',()=>{setTimeout(()=>{if(A&&A.inp===inp)hideAc()},120);if(inp.id==='edit')commitEdit()});
+  inp.addEventListener('keydown',e=>{
+    if(A&&A.inp===inp){
+      if(e.key==='ArrowDown'){e.preventDefault();A.idx=(A.idx+1)%A.items.length;return drawAc()}
+      if(e.key==='ArrowUp'){e.preventDefault();A.idx=(A.idx-1+A.items.length)%A.items.length;return drawAc()}
+      if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();return accept()}
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return hideAc()}}
+    if(e.key==='Enter'){e.preventDefault();onEnter()}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onEsc()}
+    else if(e.key==='ArrowDown'&&inp.id==='cmd'&&!inp.value){e.preventDefault();focusList();setSel(0)}
+  });
+}
+bindInput($('cmd'),()=>{addTask($('cmd').value);$('cmd').value=''},()=>{$('cmd').value='';focusList();markSel(true)});
+
+/* ---------- Dropbox ---------- */
+/* Il file vive su Dropbox. L'app ne tiene una copia nel browser (funziona anche offline),
+   salva da sola dopo ogni modifica e, se nel frattempo il file è cambiato da un altro dispositivo,
+   unisce le modifiche riga per riga (todo.txt = un task per riga). */
+const KD='todotxt.dropbox.v1',KV='todotxt.dropbox.verifier';
+const D={key:'',path:'/todo.txt',refresh:'',rev:'',base:null,eol:'\n'};
+let tok='',tokExp=0,syncing=false,again=false,sstate='',pushT=null;
+function dsave(){try{localStorage.setItem(KD,JSON.stringify(D))}catch(e){}}
+function dload(){try{Object.assign(D,JSON.parse(localStorage.getItem(KD))||{})}catch(e){}}
+const linked=()=>!!D.refresh;
+const pendingChanges=()=>linked()&&D.base!==null&&serialize()!==D.base;
+const normText=t=>{const a=t.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());return a.join('\n')+'\n'};
+const toLines=t=>t.split('\n').filter(l=>l.trim());
+const redirectUri=()=>location.origin+location.pathname;
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const apiArg=o=>JSON.stringify(o).replace(/[\u007f-￿]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+const TOKEN_URL='https://api.dropboxapi.com/oauth2/token';
+class DbxError extends Error{constructor(m,o={}){super(m);Object.assign(this,o)}}
+
+async function connect(){
+  if(location.protocol==='file:')return msg('Dropbox funziona solo con la pagina pubblicata online (vedi la guida)');
+  if(!D.key)return openBar('Chiave dell\'app Dropbox (App key):','','ask',v=>{D.key=v.trim();dsave();connect()});
+  const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));
+  try{localStorage.setItem(KV,ver)}catch(e){}
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:D.key,response_type:'code',
+    code_challenge:ch,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:redirectUri()});
+}
+async function finishAuth(code){
+  const ver=localStorage.getItem(KV);localStorage.removeItem(KV);
+  history.replaceState(null,'',redirectUri());
+  if(!ver)throw new DbxError('sessione di accesso scaduta, riprova');
+  const r=await fetch(TOKEN_URL,{method:'POST',body:new URLSearchParams({code,grant_type:'authorization_code',code_verifier:ver,client_id:D.key,redirect_uri:redirectUri()})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new DbxError(j.error_description||j.error||('errore '+r.status));
+  D.refresh=j.refresh_token;D.rev='';D.base=null;tok=j.access_token;tokExp=Date.now()+((j.expires_in||14400)-120)*1000;dsave();
+}
+function disconnect(){
+  const t=tok;D.refresh='';D.rev='';D.base=null;tok='';dsave();
+  if(t)fetch('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(()=>{});
+  sstate='';showFile();msg('Dropbox scollegato · la lista resta in questo browser');
+}
+async function token(){
+  if(tok&&Date.now()<tokExp)return tok;
+  const r=await fetch(TOKEN_URL,{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:D.refresh,client_id:D.key})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){
+    if(r.status===400||r.status===401){D.refresh='';dsave();throw new DbxError('accesso a Dropbox scaduto · File › Collega Dropbox',{auth:true})}
+    throw new DbxError('Dropbox non risponde ('+r.status+')')}
+  tok=j.access_token;tokExp=Date.now()+((j.expires_in||14400)-120)*1000;return tok;
+}
+async function api(url,headers,body){
+  for(let k=0;k<2;k++){
+    const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+await token(),...headers},body});
+    if(r.status===401&&!k){tok='';continue}
+    return r}
+}
+async function dbxDownload(){
+  const r=await api('https://content.dropboxapi.com/2/files/download',{'Dropbox-API-Arg':apiArg({path:D.path})});
+  if(r.status===409){const j=await r.text();if(j.includes('not_found'))return{text:null,rev:''};throw new DbxError('Dropbox: '+j.slice(0,120))}
+  if(!r.ok)throw new DbxError('lettura non riuscita ('+r.status+')');
+  let meta={};try{meta=JSON.parse(r.headers.get('Dropbox-API-Result')||'{}')}catch(e){}
+  const raw=await r.text();D.eol=raw.includes('\r\n')?'\r\n':'\n';
+  return{text:normText(raw),rev:meta.rev||''};
+}
+async function dbxUpload(text,rev){
+  const mode=rev?{'.tag':'update',update:rev}:{'.tag':'add'};
+  const r=await api('https://content.dropboxapi.com/2/files/upload',
+    {'Content-Type':'application/octet-stream','Dropbox-API-Arg':apiArg({path:D.path,mode,autorename:false,mute:true,strict_conflict:true})},
+    new Blob([D.eol==='\n'?text:text.replace(/\n/g,D.eol)]));
+  if(r.status===409){const j=await r.text();if(j.includes('conflict'))return null;throw new DbxError('Dropbox: '+j.slice(0,120))}
+  if(!r.ok)throw new DbxError('salvataggio non riuscito ('+r.status+')');
+  return(await r.json()).rev;
+}
+/* unione a tre vie riga per riga: parte dal testo remoto, toglie le righe che questo dispositivo
+   ha tolto o cambiato rispetto all'ultima sincronizzazione, aggiunge quelle nuove */
+function merge3(base,local,remote){
+  const cnt=a=>{const m=new Map();for(const l of a)m.set(l,(m.get(l)||0)+1);return m};
+  const B=cnt(base),L=cnt(local),removed=new Map(),added=[],seen=new Map(B);
+  for(const[l,n]of B){const d=n-(L.get(l)||0);if(d>0)removed.set(l,d)}
+  for(const l of local){const b=seen.get(l)||0;if(b>0)seen.set(l,b-1);else added.push(l)}
+  const out=[];
+  for(const l of remote){const d=removed.get(l)||0;if(d>0){removed.set(l,d-1);continue}out.push(l)}
+  const R=cnt(out);
+  for(const l of added){const n=R.get(l)||0;if(n>0){R.set(l,n-1);continue}out.push(l)}
+  return out;
+}
+function adopt(newLines,note){
+  if(newLines.join('\n')===lines.join('\n'))return;
+  if(editing!==null)commitEdit(true);
+  hist.push(lines.slice());if(hist.length>200)hist.shift();fut=[];lines=newLines;persist();render();if(note)msg(note);
+}
+async function sync(){
+  if(!linked())return;
+  if(syncing){again=true;return}
+  if(document.body.classList.contains('rawmode'))applyRaw();
+  syncing=true;again=false;clearTimeout(pushT);sstate='sync';showFile();
+  try{
+    let remote=await dbxDownload(),note='';
+    for(let tries=0;tries<5;tries++){
+      const local=serialize(),base=D.base;let target;
+      if(remote.text===null){
+        target=S.sample?'\n':local;note='creato '+D.path+' su Dropbox';
+      }else if(base===null){
+        D.base=remote.text;D.rev=remote.rev;dsave();
+        adopt(toLines(remote.text),lines.length&&!S.sample?'caricato da Dropbox · Ctrl+Z recupera la lista di prima':'caricato da Dropbox');
+        S.sample=false;persist();break;
+      }else if(local===base){
+        D.rev=remote.rev;
+        if(remote.text!==base){D.base=remote.text;dsave();adopt(toLines(remote.text),'aggiornato da Dropbox')}else dsave();
+        break;
+      }else if(remote.text===base){target=local}
+      else{target=merge3(toLines(base),lines.slice(),toLines(remote.text)).join('\n')+'\n';note='modifiche unite con quelle di un altro dispositivo'}
+      const rev=await dbxUpload(target,remote.text===null?'':remote.rev);
+      if(rev===null){remote=await dbxDownload();continue}
+      D.base=target;D.rev=rev;S.sample=false;dsave();persist();
+      // se nel frattempo hai scritto altro, lo rimette sopra il testo appena salvato
+      const now=lines.slice();adopt(serialize()===local?toLines(target):merge3(toLines(local),now,toLines(target)),note);
+      if(serialize()!==D.base)again=true;
+      break;
+    }
+    sstate='ok';
+  }catch(e){
+    if(e instanceof DbxError){sstate='err';msg(e.message)}
+    else{sstate='offline'}
+  }finally{
+    syncing=false;showFile();
+    if(again){again=false;schedulePush(300)}
+  }
+}
+function schedulePush(ms=800){if(!linked())return;clearTimeout(pushT);pushT=setTimeout(sync,ms);showFile()}
+function showFile(){
+  let t;
+  if(!linked())t='non collegato · File › Collega Dropbox';
+  else{const pend=pendingChanges();
+    t='Dropbox '+D.path+' · '+(sstate==='sync'?'↻ sincronizzo…':sstate==='offline'?'⚠ offline, salvo appena torna la rete':sstate==='err'?'⚠ errore, riprovo':pend?'● da salvare':'✓ salvato')}
+  $('fname').textContent=t;
+  fileName=D.path.split('/').pop()||'todo.txt';
+  document.title=(isProj()?'Project List - ':'')+(pendingChanges()?'*':'')+fileName+(isProj()?'':' - todo.txt');
+}
+window.addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>sync());
+window.addEventListener('focus',()=>{if(!syncing)sync()});
+setInterval(()=>{if(!document.hidden)sync()},60000);
+window.addEventListener('beforeunload',e=>{if(pendingChanges()){sync();e.preventDefault();e.returnValue=''}});
+
+/* ---------- import / export ---------- */
+function importText(t,name){const v=toLines(normText(t));mutate(()=>lines=v);S.sample=false;msg('importato '+(name||'')+' · Ctrl+Z per annullare')}
+$('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;importText(await f.text(),f.name);e.target.value=''});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)importText(await f.text(),f.name)});
+async function exportCopy(){
+  if(dl){try{await dl.save({filename:fileName,data:serialize()});return msg('scaricato '+fileName)}catch(e){return msg('download annullato')}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([serialize()],{type:'text/plain'}));a.download=fileName;document.body.appendChild(a);a.click();a.remove();msg('scaricato '+fileName)}
+  catch(e){msg('download non disponibile qui · File › Copia tutto')}
+}
+
+/* ---------- raw mode ---------- */
+function applyRaw(){const v=$('raw').value.split(/\r?\n/).filter(l=>l.trim());if(v.join('\n')!==lines.join('\n'))mutate(()=>lines=v)}
+function toggleRaw(){const b=document.body;if(isProj()){b.classList.remove('projmode');render()}
+  if(b.classList.contains('rawmode')){applyRaw();b.classList.remove('rawmode');render();focusList()}
+  else{$('raw').value=serialize();b.classList.add('rawmode');$('raw').focus()}}
+
+/* ---------- actions table ---------- */
+const cur=()=>view[sel];
+const withCur=fn=>()=>{const i=cur();if(i!==undefined)fn(i);else msg('nessun task selezionato')};
+const setView=(k,v)=>{S[k]=v;persist();render();markSel(true)};
+const ACT={
+  open:()=>$('fileIn').click(),export:exportCopy,raw:toggleRaw,undo,redo,
+  sync:()=>{if(!linked())return msg('prima collega Dropbox: File › Collega Dropbox');sync()},
+  dbx:()=>linked()?disconnect():connect(),
+  dpath:()=>openBar('Percorso del file su Dropbox:',D.path,'ask',v=>{v=v.trim();if(!v)return;D.path=v.startsWith('/')?v:'/'+v;D.rev='';D.base=null;dsave();showFile();sync()}),
+  copy:async()=>{try{await navigator.clipboard.writeText(serialize());msg('file copiato negli appunti')}catch(e){msg('copia non permessa')}},
+  copytask:withCur(async i=>{try{await navigator.clipboard.writeText(lines[i]);msg('task copiato')}catch(e){msg('copia non permessa')}}),
+  newtask:()=>{closeProj();$('main').scrollTop=0;$('cmd').focus()},
+  newpri:()=>{closeProj();const c=$('cmd');$('main').scrollTop=0;c.value='(';c.focus();c.setSelectionRange(1,1);suggest(c)},
+  edit:withCur(startEdit),toggle:withCur(toggle),del:withCur(del),
+  append:withCur(i=>ask('Aggiungi al task:',v=>mutate(()=>lines[i]=normalize(lines[i]+' '+v)))),
+  setpri:withCur(i=>{pending=k=>{if(/^[a-z]$/i.test(k))setPri(i,k.toUpperCase());else if(k==='0'||k==='Backspace'||k==='Delete')setPri(i,'')};msg('priorità: premi A–Z (0 per togliere)')}),
+  priup:withCur(i=>bumpPri(i,-1)),pridown:withCur(i=>bumpPri(i,1)),priclear:withCur(i=>setPri(i,'')),
+  postpone:withCur(i=>ask('Rimanda di giorni (3) o a un giorno (ven, domani, 2w):',v=>{
+    if(/^-?\d+$/.test(v))setDue(i,d=>shift(d||today(),+v));else{const e=expandDate(v);if(e)setDue(i,()=>e);else msg('data non riconosciuta')}})),
+  dueup:withCur(i=>setDue(i,d=>d?shift(d,1):today())),duedown:withCur(i=>setDue(i,d=>d?shift(d,-1):today())),dueclear:withCur(i=>setDue(i,()=>null)),
+  filter:()=>{closeProj();openBar('Filtro:',S.q,'filter')},
+  projects:()=>isProj()?closeProj():openProjView(),
+  clearfilter:()=>{S.q='';persist();render();msg('filtro tolto')},
+  showdone:()=>{S.done=!S.done;persist();render();msg(S.done?'completati visibili':'completati nascosti')},
+  cdate:()=>{S.cdate=!S.cdate;persist();render()},
+  help:()=>$('help').classList.add('on')};
+
+/* ---------- menu ---------- */
+const menu=$('menu');
+function closeMenus(){for(const m of menu.querySelectorAll('.m.open'))m.classList.remove('open')}
+menu.addEventListener('click',e=>{
+  const top=e.target.closest('.m>button');
+  if(top){const m=top.parentElement,was=m.classList.contains('open');closeMenus();if(!was)m.classList.add('open');return}
+  const it=e.target.closest('.dd button');if(!it)return;closeMenus();
+  const keep=['projects','help','sync','copy','open','export','dbx','dpath','undo','redo','showdone','cdate'];
+  if(isProj()&&!keep.includes(it.dataset.a))closeProj();
+  if(it.dataset.sort)setView('sort',it.dataset.sort);
+  else if(it.dataset.group)setView('group',it.dataset.group);
+  else if(ACT[it.dataset.a]){ACT[it.dataset.a]();if(isProj())$('plist').focus({preventScroll:true});else if(!['newtask','newpri','filter','append','postpone','raw','dbx','dpath'].includes(it.dataset.a))focusList()}
+});
+menu.addEventListener('mouseover',e=>{const m=e.target.closest('.m');if(m&&menu.querySelector('.m.open')&&!m.classList.contains('open')){closeMenus();m.classList.add('open')}});
+document.addEventListener('mousedown',e=>{if(!e.target.closest('#menu'))closeMenus()});
+
+/* ---------- mouse ---------- */
+$('help').onclick=()=>$('help').classList.remove('on');
+$('list').addEventListener('mousedown',e=>{if(e.detail>1&&!e.target.closest('input'))e.preventDefault()});
+$('list').addEventListener('click',e=>{
+  const r=e.target.closest('.row');if(!r||!r.dataset.i||editing!==null)return;
+  const i=+r.dataset.i,v=+r.dataset.v,b=e.target.closest('[data-r]');
+  if(b){if(b.dataset.r==='toggle')toggle(i);else if(b.dataset.r==='del')del(i);else startEdit(i);return}
+  if(e.detail===1&&sel===v&&matchMedia('(pointer:coarse)').matches&&r.classList.contains('sel'))return startEdit(i);
+  setSel(v,false);focusList();
+});
+$('list').addEventListener('dblclick',e=>{const r=e.target.closest('.row');if(r&&r.dataset.i&&editing===null&&!e.target.closest('[data-r]'))startEdit(+r.dataset.i)});
+
+/* ---------- keyboard ---------- */
+const GROUPK={p:'pri',d:'due','+':'proj','@':'ctx',n:'none'},SORTK={p:'pri',d:'due','+':'proj','@':'ctx',c:'cdate',a:'text',f:'file'};
+document.addEventListener('keydown',e=>{
+  const k=e.key,lk=k.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if($('help').classList.contains('on')){if(k==='Escape'||k==='F1'||k==='?'){e.preventDefault();$('help').classList.remove('on')}return}
+  if(k==='F1'){e.preventDefault();return ACT.help()}
+  if(mod&&!e.altKey){
+    if(lk==='s'){e.preventDefault();return ACT.sync()}
+    if(lk==='o'){e.preventDefault();return ACT.open()}
+    if(lk==='e'){e.preventDefault();return toggleRaw()}
+    if(lk==='f'){e.preventDefault();return ACT.filter()}}
+  if(k==='Escape')closeMenus();
+  const tg=e.target.tagName;
+  if(tg==='INPUT'||tg==='TEXTAREA'){if(k==='Escape'&&e.target.id!=='edit'){e.target.blur();focusList()}return}
+  if(isProj()&&!mod&&!e.altKey){
+    const N={ArrowDown:1,j:1,ArrowUp:-1,k:-1,PageDown:10,PageUp:-10};
+    if(N[k]!==undefined){e.preventDefault();return setPSel(psel+N[k])}
+    if(k==='Home'){e.preventDefault();return setPSel(0)}
+    if(k==='End'){e.preventDefault();return setPSel(pview.length-1)}
+    if(k==='Enter'||k===' '){e.preventDefault();return openProj(psel)}
+    if(k==='Escape'||lk==='l'){e.preventDefault();return closeProj()}
+    if(k==='?'){e.preventDefault();return ACT.help()}
+    if(lk==='n'){e.preventDefault();return ACT.newtask()}
+    if(k==='F5'){e.preventDefault();return ACT.sync()}
+    if(lk==='f'||k==='/'){e.preventDefault();return ACT.filter()}
+    return}
+  if(pending){const p=pending;pending=null;if(k!=='Escape'&&k!=='Shift'){e.preventDefault();p(k)}else msg('');return}
+  if(k==='F5'){e.preventDefault();return ACT.sync()}
+  if(k==='F2'){e.preventDefault();return ACT.edit()}
+  if(mod&&e.altKey){const m={ArrowUp:'dueup',ArrowDown:'duedown',ArrowLeft:'dueclear',ArrowRight:'dueclear'}[k];if(m){e.preventDefault();ACT[m]()}return}
+  if(e.altKey){const m={ArrowUp:'priup',ArrowDown:'pridown',ArrowLeft:'priclear',ArrowRight:'priclear'}[k];if(m){e.preventDefault();ACT[m]()}return}
+  if(mod){
+    if(lk==='z'){e.preventDefault();undo()}
+    else if(lk==='y'){e.preventDefault();redo()}
+    else if(lk==='c'&&!getSelection().toString()){e.preventDefault();ACT.copytask()}
+    return}
+  if(lk==='g'){e.preventDefault();pending=x=>{if(GROUPK[x.toLowerCase()])setView('group',GROUPK[x.toLowerCase()])};return msg('raggruppa: P D + @ N')}
+  if(lk==='s'){e.preventDefault();pending=x=>{if(SORTK[x.toLowerCase()])setView('sort',SORTK[x.toLowerCase()])};return msg('ordina: P D + @ C A F')}
+  const NAV={ArrowDown:1,j:1,ArrowUp:-1,k:-1,PageDown:10,PageUp:-10};
+  if(NAV[k]!==undefined){e.preventDefault();return setSel(sel+NAV[k])}
+  if(k==='Home'){e.preventDefault();return setSel(0)}
+  if(k==='End'){e.preventDefault();return setSel(view.length-1)}
+  if(k==='('){e.preventDefault();return ACT.newpri()}
+  const map={n:'newtask',Insert:'newtask',u:'edit',e:'edit',Enter:'edit',x:'toggle',' ':'toggle',d:'del',Delete:'del',
+    t:'append',p:'postpone',i:'setpri',f:'filter','/':'filter','0':'clearfilter',h:'showdone',l:'projects','?':'help'};
+  const a=map[k]||map[lk];if(a){e.preventDefault();ACT[a]()}
+});
+
+/* ---------- boot ---------- */
+if(!restore()){
+  lines=[
+    `(A) ${today()} Inviare offerta al cliente +Lavoro @pc due:${today()}`,
+    `(A) ${addDays(-3)} Chiamare idraulico per la caldaia +Casa @telefono due:${addDays(-1)}`,
+    `(B) ${addDays(-2)} Preparare slide per riunione di avanzamento +Lavoro @ufficio due:${addDays(2)}`,
+    `(B) ${addDays(-5)} Rinnovare assicurazione auto +Casa @pc due:${addDays(12)}`,
+    `(C) ${addDays(-1)} Leggere articolo su lean management +Formazione @fuori`,
+    `${addDays(-1)} Comprare lampadine @fuori`,
+    `x ${addDays(-1)} ${addDays(-4)} Prenotare tagliando +Casa @telefono pri:C`];
+  S.sample=true;msg('task di esempio · File › Collega Dropbox per il tuo todo.txt');
+}
+render();focusList();
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
+dload();showFile();
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.get('code')){try{await finishAuth(q.get('code'));msg('Dropbox collegato')}catch(e){msg('collegamento non riuscito: '+e.message)}}
+  else if(q.get('error')){history.replaceState(null,'',redirectUri());msg('collegamento a Dropbox annullato')}
+  render();if(linked())sync();
+})();
+}
+</script>
+</body>
+</html>
