@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2c3b50">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <title>todo.txt</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -82,6 +86,13 @@ nav{display:flex;flex-wrap:wrap;align-items:center;padding:3px 6px;position:rela
     </div></div>
     <hr><button data-a="cdate" id="miCdate">Data di creazione sui nuovi task</button>
   </div></div>
+  <div class="m"><button>Liste</button><div class="dd">
+    <button data-list="/todo.txt">Todo<kbd>1</kbd></button>
+    <button data-list="/someday.txt">Someday/Maybe<kbd>2</kbd></button>
+    <button data-list="/done.txt">Archivio<kbd>3</kbd></button>
+    <hr><button data-a="archive">Sposta i completati nell'archivio</button>
+    <button data-a="autoarch" id="miAutoArch">Sposta i completati in automatico ogni giorno</button>
+  </div></div>
   <div class="m"><button>Visualizza</button><div class="dd">
     <button data-a="list" id="miList">Lista task</button>
     <button data-a="projects" id="miProj">Project List<kbd>L</kbd></button>
@@ -118,7 +129,7 @@ main,#raw,#plist{background-color:var(--paper);
     linear-gradient(180deg,var(--paper) 0 calc(var(--lh)*2 - 4px),var(--margin) calc(var(--lh)*2 - 4px) calc(var(--lh)*2 - 3px),transparent calc(var(--lh)*2 - 3px) calc(var(--lh)*2 - 1px),var(--margin) calc(var(--lh)*2 - 1px)),
     repeating-linear-gradient(180deg,transparent 0 calc(var(--lh) - 5px),var(--rule) calc(var(--lh) - 5px) calc(var(--lh) - 4px),transparent calc(var(--lh) - 4px) var(--lh));
   background-size:100% 100%,100% calc(var(--lh)*2),100% var(--lh);background-repeat:repeat-y,no-repeat,repeat;background-attachment:local}
-main{flex:1;overflow:auto;font:15px var(--ui);line-height:var(--lh);padding:calc(var(--lh)*2) 0 calc(var(--lh)*3);outline:none}
+main{flex:1;overflow:auto;font:15px var(--ui);line-height:var(--lh);padding:0 0 calc(var(--lh)*3);outline:none}
 #cmd{display:block;width:100%;height:var(--lh);padding:0 12px 0 calc(var(--mx) + 12px);font:inherit;font-size:max(16px,1em);line-height:var(--lh)}
 #cmd::placeholder{color:#b4ad9c}
 .gh{font:600 17px var(--ui);line-height:var(--lh);color:#22324d;padding:var(--lh) 12px 0 calc(var(--mx) + 12px);letter-spacing:-.01em}
@@ -136,6 +147,8 @@ main{flex:1;overflow:auto;font:15px var(--ui);line-height:var(--lh);padding:calc
 .act button:hover{color:#000}
 @media (pointer:fine){.row .act{display:none!important}}
 .pA{color:var(--a);font-weight:700}.pB{color:var(--b);font-weight:700}.pC{color:var(--c);font-weight:700}.pO{color:var(--o)}
+.archmode .row.done .t{text-decoration:none;color:#5d584c}
+.dd8{color:#8a8270;font-variant-numeric:tabular-nums}
 .tp{color:var(--proj)}.tc{color:var(--ctx)}
 .over{color:var(--a)}.soon{color:var(--b)}
 .row.done span{color:inherit;font-weight:400}
@@ -146,12 +159,14 @@ main{flex:1;overflow:auto;font:15px var(--ui);line-height:var(--lh);padding:calc
 body.rawmode main{display:none}body.rawmode #raw{display:block}
 #plist{display:none;flex:1;overflow:auto;font:15px var(--ui);line-height:var(--lh);padding:0 0 calc(var(--lh)*3);outline:none}
 body.projmode main{display:none}body.projmode #plist{display:block}
-.ptitle{height:calc(var(--lh)*2 - 4px);display:flex;align-items:flex-end;gap:14px;padding:0 12px 3px calc(var(--mx) + 12px);font:600 20px var(--ui);color:#22324d;letter-spacing:-.01em}
-.ptitle small{font:400 13px var(--ui);color:var(--dim);margin-left:auto}
+.ltitle{margin-bottom:4px}
+.ltitle,.ptitle{height:calc(var(--lh)*2 - 4px);display:flex;align-items:flex-end;gap:14px;padding:0 12px 3px calc(var(--mx) + 12px);font:600 20px var(--ui);color:#22324d;letter-spacing:-.01em}
+.ltitle small,.ptitle small{font:400 13px var(--ui);color:var(--dim);margin-left:auto}
 .prow{cursor:pointer}
 .prow .tp{font-weight:600}
 </style>
 <main id="main" tabindex="0">
+  <div class="ltitle" id="ltitle"></div>
   <input id="cmd" placeholder="Nuovo task (N)…  (A) testo +progetto @contesto due:domani" autocomplete="off" spellcheck="false">
   <div id="list"></div>
 </main>
@@ -206,6 +221,10 @@ footer>span:first-child{border-left:0}
   G poi P D + @ N  raggruppa: priorità, scadenza, progetto, contesto, nessuno
   S poi P D + @ C A F   ordina: …, creazione, alfabetico, file
   H                mostra / nascondi completati
+
+<b>LISTE</b>  (un file per lista su Dropbox)
+  1 Todo (todo.txt)   2 Someday/Maybe (someday.txt)   3 Archivio (done.txt)
+  Liste › Sposta i completati nell'archivio · in automatico ogni giorno sposta quelli dei giorni prima
   L                Project List: progetti dei task aperti (Invio mostra i task, Esc torna)
 
 <b>FILE</b>
@@ -235,14 +254,14 @@ const SOON=2;
 
 let pview=[],psel=0,pselK=null,pname={};
 let lines=[],fileName='todo.txt',dirty=false,hist=[],fut=[],sel=0,selI=null,view=[],editing=null,dl=null,pending=null;
-const S={sort:'pri',group:'pri',done:false,cdate:true,q:'',sample:false};
+const S={sort:'pri',group:'pri',done:false,cdate:true,q:'',sample:false,autoArch:false};
 
 /* ---------- parsing ---------- */
 function parse(raw){
   const t={raw,done:false,pri:'',cdate:'',text:'',projects:[],contexts:[],tags:{}};
   let s=raw,m;
   if(s.startsWith('x ')){t.done=true;s=s.slice(2);
-    if(m=s.match(/^(\d{4}-\d{2}-\d{2}) /)){s=s.slice(11);
+    if(m=s.match(/^(\d{4}-\d{2}-\d{2}) /)){t.ddate=m[1];s=s.slice(11);
       if(m=s.match(/^(\d{4}-\d{2}-\d{2}) /)){t.cdate=m[1];s=s.slice(11)}}}
   else{
     if(m=s.match(/^\(([A-Z])\) /)){t.pri=m[1];s=s.slice(4)}
@@ -274,7 +293,8 @@ function normalize(l){
 }
 
 /* ---------- state ---------- */
-function persist(){try{localStorage.setItem(K,JSON.stringify({text:lines.join('\n'),fileName,S}))}catch(e){}}
+function persist(){try{localStorage.setItem(K,JSON.stringify({text:lines.join('\n'),fileName,S}))}catch(e){}
+  try{writeCache(D.path,{text:lines.join('\n'),base:D.base,rev:D.rev,eol:D.eol})}catch(e){}}
 function restore(){try{
   const o=JSON.parse(localStorage.getItem(K)),o1=JSON.parse(localStorage.getItem(K1));
   const src=o||o1;if(!src)return false;
@@ -375,7 +395,7 @@ function gkeys(t){
 /* ---------- render ---------- */
 function fmt(t){
   let h='';
-  if(t.done)h+='x ';
+  if(t.done)h+=isArchive()&&t.ddate?`<span class="dd8">${t.ddate}</span> `:'x ';
   if(t.pri&&!t.done)h+=`<span class="p${'ABC'.includes(t.pri)?t.pri:'O'}">(${t.pri})</span> `;
   h+=t.text.split(/(\s+)/).map(w=>{
     if(!w||/^\s+$/.test(w))return w;
@@ -393,9 +413,9 @@ function rowHTML(i,t,vi){
 function render(){
   const f=buildFilter(S.q);
   const all=lines.map((raw,i)=>({i,t:parse(raw)}));
-  const items=all.filter(o=>(S.done||!o.t.done)&&f(o.t)).sort(SORTS[S.sort]);
+  const items=all.filter(o=>(S.done||isArchive()||!o.t.done)&&f(o.t)).sort(isArchive()?(a,b)=>(b.t.ddate||'').localeCompare(a.t.ddate||'')||b.i-a.i:SORTS[S.sort]);
   let groups;
-  if(S.group==='none'&&!S.done)groups=[{l:null,items}];
+  if(S.group==='none'&&!S.done&&!isArchive())groups=[{l:null,items}];
   else{const g=new Map();
     for(const o of items)for(const[k,l]of(S.group==='none'?[o.t.done?['~~','completati']:['0','']]:gkeys(o.t))){
       if(!g.has(k))g.set(k,{l,items:[]});g.get(k).items.push(o)}
@@ -415,6 +435,10 @@ function render(){
   if(!barMode)$('barL').textContent=S.q?'Filtro: '+S.q:'';
   for(const b of document.querySelectorAll('[data-sort]'))b.classList.toggle('on',b.dataset.sort===S.sort);
   for(const b of document.querySelectorAll('[data-group]'))b.classList.toggle('on',b.dataset.group===S.group);
+  for(const b of document.querySelectorAll('[data-list]'))b.classList.toggle('on',b.dataset.list===D.path);
+  $('miAutoArch').classList.toggle('on',S.autoArch);document.body.classList.toggle('archmode',isArchive());
+  const act0=lines.filter(l=>!l.startsWith('x ')).length;
+  $('ltitle').innerHTML=esc(listName())+`<small>${isArchive()?lines.length+' archiviati':act0+(act0===1?' task aperto':' task aperti')}</small>`;
   $('miDbx').textContent=linked()?'Scollega Dropbox':'Collega Dropbox…';$('miDone').classList.toggle('on',S.done);$('miCdate').classList.toggle('on',S.cdate);
   $('miProj').classList.toggle('on',isProj());$('miList').classList.toggle('on',!isProj());
   const GL={pri:'Priorità',due:'Scadenza',proj:'Progetto',ctx:'Contesto',none:'Nessuno'},SL={pri:'Priorità',due:'Scadenza',proj:'Progetto',ctx:'Contesto',cdate:'Creazione',text:'Alfabetico',file:'File'};
@@ -570,19 +594,19 @@ async function api(url,headers,body){
     if(r.status===401&&!k){tok='';continue}
     return r}
 }
-async function dbxDownload(){
-  const r=await api('https://content.dropboxapi.com/2/files/download',{'Dropbox-API-Arg':apiArg({path:D.path})});
-  if(r.status===409){const j=await r.text();if(j.includes('not_found'))return{text:null,rev:''};throw new DbxError('Dropbox: '+j.slice(0,120))}
+async function dbxDownload(path=D.path){
+  const r=await api('https://content.dropboxapi.com/2/files/download',{'Dropbox-API-Arg':apiArg({path})});
+  if(r.status===409){const j=await r.text();if(j.includes('not_found'))return{text:null,rev:'',eol:'\n'};throw new DbxError('Dropbox: '+j.slice(0,120))}
   if(!r.ok)throw new DbxError('lettura non riuscita ('+r.status+')');
   let meta={};try{meta=JSON.parse(r.headers.get('Dropbox-API-Result')||'{}')}catch(e){}
-  const raw=await r.text();D.eol=raw.includes('\r\n')?'\r\n':'\n';
-  return{text:normText(raw),rev:meta.rev||''};
+  const raw=await r.text();
+  return{text:normText(raw),rev:meta.rev||'',eol:raw.includes('\r\n')?'\r\n':'\n'};
 }
-async function dbxUpload(text,rev){
+async function dbxUpload(text,rev,path=D.path,eol=D.eol){
   const mode=rev?{'.tag':'update',update:rev}:{'.tag':'add'};
   const r=await api('https://content.dropboxapi.com/2/files/upload',
-    {'Content-Type':'application/octet-stream','Dropbox-API-Arg':apiArg({path:D.path,mode,autorename:false,mute:true,strict_conflict:true})},
-    new Blob([D.eol==='\n'?text:text.replace(/\n/g,D.eol)]));
+    {'Content-Type':'application/octet-stream','Dropbox-API-Arg':apiArg({path,mode,autorename:false,mute:true,strict_conflict:true})},
+    new Blob([eol==='\n'?text:text.replace(/\n/g,eol)]));
   if(r.status===409){const j=await r.text();if(j.includes('conflict'))return null;throw new DbxError('Dropbox: '+j.slice(0,120))}
   if(!r.ok)throw new DbxError('salvataggio non riuscito ('+r.status+')');
   return(await r.json()).rev;
@@ -611,7 +635,7 @@ async function sync(){
   if(document.body.classList.contains('rawmode'))applyRaw();
   syncing=true;again=false;clearTimeout(pushT);sstate='sync';showFile();
   try{
-    let remote=await dbxDownload(),note='';
+    let remote=await dbxDownload(),note='';if(remote.text!==null)D.eol=remote.eol;
     for(let tries=0;tries<5;tries++){
       const local=serialize(),base=D.base;let target;
       if(remote.text===null){
@@ -627,14 +651,14 @@ async function sync(){
       }else if(remote.text===base){target=local}
       else{target=merge3(toLines(base),lines.slice(),toLines(remote.text)).join('\n')+'\n';note='modifiche unite con quelle di un altro dispositivo'}
       const rev=await dbxUpload(target,remote.text===null?'':remote.rev);
-      if(rev===null){remote=await dbxDownload();continue}
+      if(rev===null){remote=await dbxDownload();if(remote.text!==null)D.eol=remote.eol;continue}
       D.base=target;D.rev=rev;S.sample=false;dsave();persist();
       // se nel frattempo hai scritto altro, lo rimette sopra il testo appena salvato
       const now=lines.slice();adopt(serialize()===local?toLines(target):merge3(toLines(local),now,toLines(target)),note);
       if(serialize()!==D.base)again=true;
       break;
     }
-    sstate='ok';
+    sstate='ok';setTimeout(maybeAutoArchive,0);
   }catch(e){
     if(e instanceof DbxError){sstate='err';msg(e.message)}
     else{sstate='offline'}
@@ -642,6 +666,60 @@ async function sync(){
     syncing=false;showFile();
     if(again){again=false;schedulePush(300)}
   }
+}
+/* ---------- liste e archivio ---------- */
+const LISTS=[{path:'/todo.txt',name:'Todo',key:'1'},{path:'/someday.txt',name:'Someday/Maybe',key:'2'},{path:'/done.txt',name:'Archivio',key:'3'}];
+const ARCH='/done.txt';
+const isArchive=()=>D.path===ARCH;
+const listName=(p=D.path)=>(LISTS.find(l=>l.path===p)||{}).name||p.split('/').pop();
+const KL='todotxt.list.';
+function writeCache(path,o){try{localStorage.setItem(KL+path,JSON.stringify(o))}catch(e){}}
+function readCache(path){try{return JSON.parse(localStorage.getItem(KL+path))}catch(e){return null}}
+const waitIdle=async()=>{while(syncing)await new Promise(r=>setTimeout(r,80))};
+async function switchList(path){
+  if(path===D.path){if(isProj())closeProj();return}
+  if(editing!==null)commitEdit();
+  if(document.body.classList.contains('rawmode'))toggleRaw();
+  clearTimeout(pushT);await waitIdle();if(pendingChanges())await sync();
+  persist();
+  const c=readCache(path);
+  D.path=path;D.base=c?c.base:null;D.rev=c?c.rev:'';D.eol=(c&&c.eol)||'\n';dsave();
+  lines=c&&c.text?c.text.split('\n').filter(l=>l.trim()):[];
+  hist=[];fut=[];sel=0;selI=null;S.q='';S.sample=false;persist();
+  document.body.classList.remove('projmode');render();focusList();msg('aperta la lista '+listName());
+  sync();
+}
+/* sposta i completati della lista aperta in done.txt (senza doppioni), poi li toglie dalla lista */
+let archiving=false;
+async function archiveDone(auto){
+  if(archiving)return;
+  if(isArchive()){if(!auto)msg('sei già nell\'archivio');return}
+  if(!linked()){if(!auto)msg('per archiviare collega Dropbox: File › Dropbox › Collega');return}
+  const td=today();
+  const pick=lines.filter(l=>{if(!l.startsWith('x '))return false;const m=l.match(/^x (\d{4}-\d{2}-\d{2}) /);return!auto||!m||m[1]<td});
+  if(!pick.length){if(!auto)msg('nessun task completato da archiviare');return}
+  archiving=true;
+  try{
+    await waitIdle();
+    let ok=false;
+    for(let k=0;k<4&&!ok;k++){
+      const r=await dbxDownload(ARCH),old=r.text===null?[]:toLines(r.text),have=new Set(old);
+      const text=old.concat(pick.filter(l=>!have.has(l))).join('\n')+'\n';
+      const rev=await dbxUpload(text,r.text===null?'':r.rev,ARCH,r.eol);
+      if(rev===null)continue;
+      writeCache(ARCH,{text:toLines(text).join('\n'),base:text,rev,eol:r.eol});ok=true;
+    }
+    if(!ok)throw new DbxError('archivio occupato, riprova');
+    const rm=new Map();for(const l of pick)rm.set(l,(rm.get(l)||0)+1);
+    mutate(()=>{lines=lines.filter(l=>{const n=rm.get(l)||0;if(n){rm.set(l,n-1);return false}return true})});
+    msg((pick.length===1?'1 completato spostato':pick.length+' completati spostati')+' nell\'archivio'+(auto?' (automatico)':''));
+  }catch(e){if(!auto)msg(e instanceof DbxError?e.message:'archiviazione non riuscita: serve la rete')}
+  finally{archiving=false}
+}
+function maybeAutoArchive(){
+  if(!S.autoArch||!linked()||isArchive()||archiving)return;
+  D.archDay=D.archDay||{};if(D.archDay[D.path]===today())return;
+  D.archDay[D.path]=today();dsave();archiveDone(true);
 }
 function schedulePush(ms=800){if(!linked())return;clearTimeout(pushT);pushT=setTimeout(sync,ms);showFile()}
 function showFile(){
@@ -684,7 +762,7 @@ const ACT={
   open:()=>$('fileIn').click(),export:exportCopy,raw:toggleRaw,undo,redo,
   sync:()=>{if(!linked())return msg('prima collega Dropbox: File › Dropbox › Collega');sync()},
   dbx:()=>linked()?disconnect():connect(),
-  dpath:()=>openBar('Percorso del file su Dropbox:',D.path,'ask',v=>{v=v.trim();if(!v)return;D.path=v.startsWith('/')?v:'/'+v;D.rev='';D.base=null;dsave();showFile();sync()}),
+  dpath:()=>openBar('Percorso del file su Dropbox:',D.path,'ask',v=>{v=v.trim();if(!v)return;switchList(v.startsWith('/')?v:'/'+v)}),
   copy:async()=>{try{await navigator.clipboard.writeText(serialize());msg('file copiato negli appunti')}catch(e){msg('copia non permessa')}},
   copytask:withCur(async i=>{try{await navigator.clipboard.writeText(lines[i]);msg('task copiato')}catch(e){msg('copia non permessa')}}),
   newtask:()=>{closeProj();$('main').scrollTop=0;$('cmd').focus()},
@@ -699,6 +777,8 @@ const ACT={
   filter:()=>{closeProj();openBar('Filtro:',S.q,'filter')},
   projects:()=>isProj()?closeProj():openProjView(),
   list:()=>closeProj(),
+  archive:()=>archiveDone(false),
+  autoarch:()=>{S.autoArch=!S.autoArch;persist();render();msg(S.autoArch?'ogni giorno i completati dei giorni prima vanno nell\'archivio':'archiviazione automatica spenta')},
   clearfilter:()=>{S.q='';persist();render();msg('filtro tolto')},
   showdone:()=>{S.done=!S.done;persist();render();msg(S.done?'completati visibili':'completati nascosti')},
   cdate:()=>{S.cdate=!S.cdate;persist();render()},
@@ -713,10 +793,11 @@ menu.addEventListener('click',e=>{
   const sb=e.target.closest('.smb');
   if(sb){const sm=sb.parentElement,was=sm.classList.contains('open');for(const o of sm.parentElement.querySelectorAll(':scope>.sm.open'))o.classList.remove('open');if(!was)sm.classList.add('open');return}
   const it=e.target.closest('.dd button');if(!it)return;closeMenus();
-  const keep=['projects','list','help','sync','copy','open','export','dbx','dpath','undo','redo','showdone','cdate'];
+  const keep=['projects','list','help','archive','autoarch','sync','copy','open','export','dbx','dpath','undo','redo','showdone','cdate'];
   if(isProj()&&!keep.includes(it.dataset.a))closeProj();
   if(it.dataset.sort)setView('sort',it.dataset.sort);
   else if(it.dataset.group)setView('group',it.dataset.group);
+  else if(it.dataset.list)switchList(it.dataset.list);
   else if(ACT[it.dataset.a]){ACT[it.dataset.a]();if(isProj())$('plist').focus({preventScroll:true});else if(!['newtask','newpri','filter','append','postpone','raw','dbx','dpath'].includes(it.dataset.a))focusList()}
 });
 menu.addEventListener('mouseover',e=>{const m=e.target.closest('.m');if(m&&menu.querySelector('.m.open')&&!m.classList.contains('open')){closeMenus();m.classList.add('open')}});
@@ -777,6 +858,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Home'){e.preventDefault();return setSel(0)}
   if(k==='End'){e.preventDefault();return setSel(view.length-1)}
   if(k==='('){e.preventDefault();return ACT.newpri()}
+  const L=LISTS.find(l=>l.key===k);if(L){e.preventDefault();return switchList(L.path)}
   const map={n:'newtask',Insert:'newtask',u:'edit',e:'edit',Enter:'edit',x:'toggle',' ':'toggle',d:'del',Delete:'del',
     t:'append',p:'postpone',i:'setpri',f:'filter','/':'filter','0':'clearfilter',h:'showdone',l:'projects','?':'help'};
   const a=map[k]||map[lk];if(a){e.preventDefault();ACT[a]()}
